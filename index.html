@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#020617">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Intervalo Pro">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <title>Temporizador de Entrenamiento Pro</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/Tone.js"></script>
+        <style>
+        @font-face { font-family:'Inter'; font-weight:400; font-display:swap; src:url('fonts/inter-latin-400-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+        @font-face { font-family:'Inter'; font-weight:400; font-display:swap; src:url('fonts/inter-latin-ext-400-normal.woff2') format('woff2'); unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+        @font-face { font-family:'Inter'; font-weight:600; font-display:swap; src:url('fonts/inter-latin-600-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+        @font-face { font-family:'Inter'; font-weight:600; font-display:swap; src:url('fonts/inter-latin-ext-600-normal.woff2') format('woff2'); unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+        @font-face { font-family:'Inter'; font-weight:700; font-display:swap; src:url('fonts/inter-latin-700-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+        @font-face { font-family:'Inter'; font-weight:700; font-display:swap; src:url('fonts/inter-latin-ext-700-normal.woff2') format('woff2'); unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+        @font-face { font-family:'Inter'; font-weight:900; font-display:swap; src:url('fonts/inter-latin-900-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+        @font-face { font-family:'Inter'; font-weight:900; font-display:swap; src:url('fonts/inter-latin-ext-900-normal.woff2') format('woff2'); unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+        /* Ocultar flechas en inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-500" id="app-body">
+
+    <!-- Cabecera -->
+    <header class="w-full max-w-2xl mx-auto p-4 sm:p-6 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white">Intervalo Pro</h1>
+                <p class="text-xs text-slate-400">Entrenamiento por Series y Rondas</p>
+            </div>
+        </div>
+        
+        <!-- Botón de Sonido -->
+        <button id="sound-toggle" class="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition flex items-center gap-2" title="Activar/Desactivar Sonido">
+            <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+            <span class="text-xs font-semibold hidden sm:inline" id="sound-label">Sonido ON</span>
+        </button>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="w-full max-w-2xl mx-auto px-4 sm:px-6 flex-1 flex flex-col justify-center">
+
+        <!-- VISTA 1: CONFIGURACIÓN -->
+        <section id="setup-view" class="space-y-4 sm:space-y-5 my-4">
+            <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
+                
+                <!-- Tiempo Previo (Preparación) -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <h3 class="font-semibold text-slate-200 text-sm sm:text-base">Preparación Previa</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">Cuenta atrás antes de empezar</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustValue('prep', -5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">-</button>
+                        <div class="w-16 text-center">
+                            <input type="number" id="input-prep" value="10" min="0" max="300" class="w-full bg-transparent text-center font-bold text-lg text-amber-400 focus:outline-none" onchange="updateTotalTime()">
+                            <span class="text-[10px] text-slate-500 block -mt-1">SEG</span>
+                        </div>
+                        <button type="button" onclick="adjustValue('prep', 5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">+</button>
+                    </div>
+                </div>
+
+                <!-- Tiempo de Trabajo -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <h3 class="font-semibold text-slate-200 text-sm sm:text-base">Tiempo de Trabajo</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">Duración de cada ronda activa</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustValue('work', -5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">-</button>
+                        <div class="w-16 text-center">
+                            <input type="number" id="input-work" value="30" min="5" max="3600" class="w-full bg-transparent text-center font-bold text-lg text-emerald-400 focus:outline-none" onchange="updateTotalTime()">
+                            <span class="text-[10px] text-slate-500 block -mt-1">SEG</span>
+                        </div>
+                        <button type="button" onclick="adjustValue('work', 5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">+</button>
+                    </div>
+                </div>
+
+                <!-- Descanso entre Rondas -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                            <h3 class="font-semibold text-slate-200 text-sm sm:text-base">Descanso entre Rondas</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">Pausa corta dentro de la serie</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustValue('restRound', -5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">-</button>
+                        <div class="w-16 text-center">
+                            <input type="number" id="input-restRound" value="15" min="0" max="600" class="w-full bg-transparent text-center font-bold text-lg text-sky-400 focus:outline-none" onchange="updateTotalTime()">
+                            <span class="text-[10px] text-slate-500 block -mt-1">SEG</span>
+                        </div>
+                        <button type="button" onclick="adjustValue('restRound', 5)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">+</button>
+                    </div>
+                </div>
+
+                <!-- Grid Rondas y Series -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Rondas por Serie -->
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                        <div>
+                            <h3 class="font-semibold text-slate-200 text-sm">Rondas</h3>
+                            <p class="text-[11px] text-slate-400">Por cada serie</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adjustValue('rounds', -1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 font-bold flex items-center justify-center transition">-</button>
+                            <input type="number" id="input-rounds" value="4" min="1" max="99" class="w-10 bg-transparent text-center font-bold text-lg text-white focus:outline-none" onchange="updateTotalTime()">
+                            <button type="button" onclick="adjustValue('rounds', 1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 font-bold flex items-center justify-center transition">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Número de Series -->
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                        <div>
+                            <h3 class="font-semibold text-slate-200 text-sm">Series</h3>
+                            <p class="text-[11px] text-slate-400">Bloques totales</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adjustValue('sets', -1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 font-bold flex items-center justify-center transition">-</button>
+                            <input type="number" id="input-sets" value="3" min="1" max="99" class="w-10 bg-transparent text-center font-bold text-lg text-white focus:outline-none" onchange="updateTotalTime()">
+                            <button type="button" onclick="adjustValue('sets', 1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 font-bold flex items-center justify-center transition">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Descanso entre Series -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                            <h3 class="font-semibold text-slate-200 text-sm sm:text-base">Descanso entre Series</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">Pausa larga al completar todas las rondas</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustValue('restSet', -10)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">-</button>
+                        <div class="w-16 text-center">
+                            <input type="number" id="input-restSet" value="60" min="0" max="1800" class="w-full bg-transparent text-center font-bold text-lg text-purple-400 focus:outline-none" onchange="updateTotalTime()">
+                            <span class="text-[10px] text-slate-500 block -mt-1">SEG</span>
+                        </div>
+                        <button type="button" onclick="adjustValue('restSet', 10)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold flex items-center justify-center transition">+</button>
+                    </div>
+                </div>
+
+                <!-- Resumen y Botón Iniciar -->
+                <div class="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-center sm:text-left">
+                        <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Tiempo Total Estimado</span>
+                        <div id="total-time-display" class="text-2xl font-black text-white">05:30</div>
+                    </div>
+                    <button id="btn-start" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-lg shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                        </svg>
+                        COMENZAR
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: TEMPORIZADOR ACTIVO -->
+        <section id="timer-view" class="hidden flex-col items-center justify-center my-4 space-y-6">
+            
+            <!-- Indicadores de Serie y Ronda -->
+            <div class="w-full grid grid-cols-2 gap-3">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Ronda</span>
+                    <div class="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                        <span id="current-round">1</span><span class="text-slate-500 text-lg"> / <span id="total-rounds">4</span></span>
+                    </div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Serie</span>
+                    <div class="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                        <span id="current-set">1</span><span class="text-slate-500 text-lg"> / <span id="total-sets">3</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anillo de Progreso y Reloj Central -->
+            <div class="relative flex items-center justify-center w-72 h-72 sm:w-80 sm:h-80">
+                <svg class="w-full h-full" viewBox="0 0 280 280">
+                    <!-- Fondo del anillo -->
+                    <circle class="text-slate-800/70" stroke-width="14" stroke="currentColor" fill="transparent" r="126" cx="140" cy="140"/>
+                    <!-- Progreso del anillo -->
+                    <circle id="progress-ring" class="progress-ring__circle text-emerald-400" stroke-width="14" stroke-linecap="round" stroke="currentColor" fill="transparent" r="126" cx="140" cy="140"/>
+                </svg>
+                
+                <!-- Texto central -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                    <span id="phase-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-amber-500/20 text-amber-400 mb-2">
+                        PREPARACIÓN
+                    </span>
+                    <div id="time-display" class="text-6xl sm:text-7xl font-black tracking-tighter text-white tabular-nums">
+                        00:10
+                    </div>
+                    <p id="next-phase-text" class="text-xs text-slate-400 mt-2 font-medium">
+                        Siguiente: Trabajo (30s)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles de Reproducción -->
+            <div class="flex items-center justify-center gap-4 w-full">
+                <!-- Botón Detener / Volver -->
+                <button id="btn-stop" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:bg-rose-500/20 hover:border-rose-500/50 hover:text-rose-400 text-slate-300 transition active:scale-95" title="Detener y volver">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                    </svg>
+                </button>
+
+                <!-- Botón Pausar / Reanudar -->
+                <button id="btn-pause" class="flex-1 max-w-xs py-4 px-8 rounded-2xl bg-slate-100 hover:bg-white text-slate-950 font-black text-lg shadow-xl transition active:scale-95 flex items-center justify-center gap-2">
+                    <svg id="icon-pause" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                    </svg>
+                    <span id="pause-text">PAUSAR</span>
+                </button>
+
+                <!-- Botón Saltar Fase -->
+                <button id="btn-skip" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition active:scale-95" title="Saltar fase actual">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- VISTA 3: COMPLETADO -->
+        <section id="complete-view" class="hidden flex-col items-center justify-center text-center my-8 space-y-6 bg-slate-900/80 border border-slate-800 rounded-3xl p-8">
+            <div class="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto animate-bounce">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-3xl font-black text-white">¡Entrenamiento Completado!</h2>
+                <p class="text-slate-400 mt-2">Has terminado todas las series y rondas programadas.</p>
+            </div>
+            <button id="btn-restart" class="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg transition active:scale-95">
+                VOLVER A CONFIGURAR
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="w-full text-center p-4 text-xs text-slate-500">
+        Pitido por segundo, aviso anticipado a los 10s y guía de voz con duración de descansos
+    </footer>
+
+    <script>
+        // --- VARIABLES DE ESTADO Y CONFIGURACIÓN ---
+        let config = {
+            prep: 10,
+            work: 30,
+            restRound: 15,
+            rounds: 4,
+            sets: 3,
+            restSet: 60
+        };
+
+        let state = {
+            isRunning: false,
+            isPaused: false,
+            phase: 'PREP', // 'PREP', 'WORK', 'REST_ROUND', 'REST_SET', 'DONE'
+            currentSet: 1,
+            currentRound: 1,
+            timeLeft: 0,
+            totalPhaseTime: 0,
+            lastSecondProcessed: null,
+            announced10Sec: false,
+            timerInterval: null,
+            endTime: null
+        };
+
+        let soundEnabled = true;
+        let synth = null;
+
+
+        // --- PANTALLA ENCENDIDA (Wake Lock) ---
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator && !wakeLock) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => { wakeLock = null; });
+                }
+            } catch (e) { /* no soportado o denegado */ }
+        }
+        function releaseWakeLock() {
+            if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && state.isRunning) requestWakeLock();
+        });
+
+        // --- GUARDAR CONFIGURACIÓN ---
+        const CONFIG_KEY = 'intervalo-pro-config';
+        function saveConfig() {
+            try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch (e) {}
+        }
+        function loadConfig() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+                if (!saved) return;
+                for (const k of Object.keys(config)) {
+                    const el = document.getElementById('input-' + k);
+                    if (el && Number.isFinite(saved[k])) el.value = saved[k];
+                }
+            } catch (e) {}
+        }
+
+        // --- SERVICE WORKER ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        }
+
+        // --- ELEMENTOS DEL DOM ---
+        const appBody = document.getElementById('app-body');
+        const setupView = document.getElementById('setup-view');
+        const timerView = document.getElementById('timer-view');
+        const completeView = document.getElementById('complete-view');
+
+        const timeDisplay = document.getElementById('time-display');
+        const phaseBadge = document.getElementById('phase-badge');
+        const nextPhaseText = document.getElementById('next-phase-text');
+        const currentRoundEl = document.getElementById('current-round');
+        const totalRoundsEl = document.getElementById('total-rounds');
+        const currentSetEl = document.getElementById('current-set');
+        const totalSetsEl = document.getElementById('total-sets');
+
+        const progressRing = document.getElementById('progress-ring');
+        const radius = progressRing.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        progressRing.style.strokeDasharray = `${circumference} ${circumference}`;
+        progressRing.style.strokeDashoffset = 0;
+
+        // --- SÍNTESIS DE VOZ (TTS) ---
+        function speakText(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-ES';
+            utterance.rate = 1.05;
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- INICIALIZACIÓN DE AUDIO (Tone.js) ---
+        async function initAudio() {
+            if (!synth) {
+                await Tone.start();
+                synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: {
+                        attack: 0.01,
+                        decay: 0.1,
+                        sustain: 0.1,
+                        release: 0.2
+                    }
+                }).toDestination();
+            }
+        }
+
+        function playBeep(type) {
+            if (!soundEnabled || !synth) return;
+            const now = Tone.now();
+            
+            if (type === 'tick') {
+                // Pitido sutil por cada segundo normal
+                synth.triggerAttackRelease('C5', '0.05', now, 0.35);
+            } else if (type === 'warning') {
+                // Pitido más agudo y fuerte de aviso en los últimos 5 segundos
+                synth.triggerAttackRelease('A5', '0.12', now, 0.9);
+            } else if (type === 'start') {
+                // Pitido agudo y largo para iniciar trabajo
+                synth.triggerAttackRelease('E6', '0.35', now);
+            } else if (type === 'rest') {
+                // Doble tono descendente para descanso
+                synth.triggerAttackRelease('G5', '0.15', now);
+                synth.triggerAttackRelease('D5', '0.25', now + 0.16);
+            } else if (type === 'finish') {
+                // Melodía de finalización
+                synth.triggerAttackRelease('C5', '0.15', now);
+                synth.triggerAttackRelease('E5', '0.15', now + 0.16);
+                synth.triggerAttackRelease('G5', '0.15', now + 0.32);
+                synth.triggerAttackRelease('C6', '0.45', now + 0.48);
+            }
+        }
+
+        // --- FUNCIONES DE CONFIGURACIÓN ---
+        function adjustValue(field, delta) {
+            const input = document.getElementById(`input-${field}`);
+            if (!input) return;
+            let val = parseInt(input.value, 10) || 0;
+            const min = parseInt(input.min, 10) || 0;
+            const max = parseInt(input.max, 10) || 9999;
+            val = Math.min(max, Math.max(min, val + delta));
+            input.value = val;
+            updateTotalTime();
+        }
+
+        function readConfig() {
+            config.prep = Math.max(0, parseInt(document.getElementById('input-prep').value, 10) || 0);
+            config.work = Math.max(1, parseInt(document.getElementById('input-work').value, 10) || 30);
+            config.restRound = Math.max(0, parseInt(document.getElementById('input-restRound').value, 10) || 0);
+            config.rounds = Math.max(1, parseInt(document.getElementById('input-rounds').value, 10) || 1);
+            config.sets = Math.max(1, parseInt(document.getElementById('input-sets').value, 10) || 1);
+            config.restSet = Math.max(0, parseInt(document.getElementById('input-restSet').value, 10) || 0);
+        }
+
+        function formatTime(seconds) {
+            const totalSecs = Math.ceil(seconds);
+            const mins = Math.floor(totalSecs / 60);
+            const secs = totalSecs % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTotalTime() {
+            readConfig();
+            const workPerSet = config.work * config.rounds;
+            const restRoundPerSet = config.restRound * Math.max(0, config.rounds - 1);
+            const totalSetsTime = (workPerSet + restRoundPerSet) * config.sets;
+            const totalRestSets = config.restSet * Math.max(0, config.sets - 1);
+            const totalSeconds = config.prep + totalSetsTime + totalRestSets;
+
+            document.getElementById('total-time-display').textContent = formatTime(totalSeconds);
+        }
+
+        function setProgress(percent) {
+            const offset = circumference - (percent / 100) * circumference;
+            progressRing.style.strokeDashoffset = offset;
+        }
+
+        // --- LÓGICA DEL TEMPORIZADOR ---
+        function getNextPhaseText() {
+            if (state.phase === 'PREP') {
+                return `Siguiente: Trabajo (${config.work}s)`;
+            } else if (state.phase === 'WORK') {
+                if (state.currentRound < config.rounds) {
+                    return config.restRound > 0 
+                        ? `Siguiente: Descanso (${config.restRound}s)` 
+                        : `Siguiente: Ronda ${state.currentRound + 1}`;
+                } else if (state.currentSet < config.sets) {
+                    return config.restSet > 0 
+                        ? `Siguiente: Descanso Serie (${config.restSet}s)` 
+                        : `Siguiente: Serie ${state.currentSet + 1}`;
+                } else {
+                    return 'Último intervalo antes de terminar';
+                }
+            } else if (state.phase === 'REST_ROUND') {
+                return `Siguiente: Ronda ${state.currentRound + 1} (${config.work}s)`;
+            } else if (state.phase === 'REST_SET') {
+                return `Siguiente: Serie ${state.currentSet + 1} (${config.work}s)`;
+            }
+            return '';
+        }
+
+        function getNextPhaseVoiceAnnouncement() {
+            if (state.phase === 'PREP') {
+                return config.rounds === 1 ? 'Siguiente, última ronda' : 'Siguiente, ronda 1';
+            } else if (state.phase === 'WORK') {
+                if (state.currentRound < config.rounds) {
+                    if (config.restRound > 0) {
+                        return 'Siguiente, descanso';
+                    } else {
+                        const nextRound = state.currentRound + 1;
+                        return nextRound === config.rounds ? 'Siguiente, última ronda' : `Siguiente, ronda ${nextRound}`;
+                    }
+                } else if (state.currentSet < config.sets) {
+                    if (config.restSet > 0) {
+                        return 'Siguiente, descanso entre series';
+                    } else {
+                        const nextSet = state.currentSet + 1;
+                        return config.rounds === 1 
+                            ? `Siguiente, serie ${nextSet}, última ronda` 
+                            : `Siguiente, serie ${nextSet}, ronda 1`;
+                    }
+                } else {
+                    return 'Últimos diez segundos para finalizar';
+                }
+            } else if (state.phase === 'REST_ROUND') {
+                const nextRound = state.currentRound + 1;
+                return nextRound === config.rounds ? 'Siguiente, última ronda' : `Siguiente, ronda ${nextRound}`;
+            } else if (state.phase === 'REST_SET') {
+                const nextSet = state.currentSet + 1;
+                return config.rounds === 1 
+                    ? `Siguiente, serie ${nextSet}, última ronda` 
+                    : `Siguiente, serie ${nextSet}, ronda 1`;
+            }
+            return '';
+        }
+
+        function setupPhase(phase, duration) {
+            state.phase = phase;
+            state.totalPhaseTime = duration;
+            state.timeLeft = duration;
+            state.lastSecondProcessed = Math.ceil(duration);
+            state.announced10Sec = false;
+            state.endTime = Date.now() + (duration * 1000);
+
+            currentRoundEl.textContent = state.currentRound;
+            totalRoundsEl.textContent = config.rounds;
+            currentSetEl.textContent = state.currentSet;
+            totalSetsEl.textContent = config.sets;
+            nextPhaseText.textContent = getNextPhaseText();
+
+            // Estilos visuales según fase
+            progressRing.classList.remove('text-amber-400', 'text-emerald-400', 'text-sky-400', 'text-purple-400', 'text-rose-500');
+            phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2';
+
+            if (phase === 'PREP') {
+                phaseBadge.textContent = 'PREPARACIÓN';
+                phaseBadge.classList.add('bg-amber-500/20', 'text-amber-400');
+                progressRing.classList.add('text-amber-400');
+            } else if (phase === 'WORK') {
+                phaseBadge.textContent = state.currentRound === config.rounds ? 'ÚLTIMA RONDA' : 'TRABAJO';
+                phaseBadge.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                progressRing.classList.add('text-emerald-400');
+            } else if (phase === 'REST_ROUND') {
+                phaseBadge.textContent = 'DESCANSO';
+                phaseBadge.classList.add('bg-sky-500/20', 'text-sky-400');
+                progressRing.classList.add('text-sky-400');
+            } else if (phase === 'REST_SET') {
+                phaseBadge.textContent = 'DESCANSO SERIE';
+                phaseBadge.classList.add('bg-purple-500/20', 'text-purple-400');
+                progressRing.classList.add('text-purple-400');
+            }
+
+            timeDisplay.textContent = formatTime(duration);
+            setProgress(100);
+        }
+
+        function advancePhase() {
+            if (state.phase === 'PREP') {
+                playBeep('start');
+                speakText(config.rounds === 1 ? 'Última ronda' : 'Ronda 1');
+                setupPhase('WORK', config.work);
+            } else if (state.phase === 'WORK') {
+                if (state.currentRound < config.rounds) {
+                    if (config.restRound > 0) {
+                        playBeep('rest');
+                        speakText(`Descanso de ${config.restRound} ${config.restRound === 1 ? 'segundo' : 'segundos'}`);
+                        setupPhase('REST_ROUND', config.restRound);
+                    } else {
+                        state.currentRound++;
+                        playBeep('start');
+                        speakText(state.currentRound === config.rounds ? 'Última ronda' : `Ronda ${state.currentRound}`);
+                        setupPhase('WORK', config.work);
+                    }
+                } else {
+                    // Terminó todas las rondas de la serie actual
+                    if (state.currentSet < config.sets) {
+                        if (config.restSet > 0) {
+                            playBeep('rest');
+                            speakText(`Descanso entre series de ${config.restSet} ${config.restSet === 1 ? 'segundo' : 'segundos'}`);
+                            setupPhase('REST_SET', config.restSet);
+                        } else {
+                            state.currentSet++;
+                            state.currentRound = 1;
+                            playBeep('start');
+                            speakText(config.rounds === 1 ? `Serie ${state.currentSet}, última ronda` : `Serie ${state.currentSet}, ronda 1`);
+                            setupPhase('WORK', config.work);
+                        }
+                    } else {
+                        finishWorkout();
+                    }
+                }
+            } else if (state.phase === 'REST_ROUND') {
+                state.currentRound++;
+                playBeep('start');
+                speakText(state.currentRound === config.rounds ? 'Última ronda' : `Ronda ${state.currentRound}`);
+                setupPhase('WORK', config.work);
+            } else if (state.phase === 'REST_SET') {
+                state.currentSet++;
+                state.currentRound = 1;
+                playBeep('start');
+                speakText(config.rounds === 1 ? `Serie ${state.currentSet}, última ronda` : `Serie ${state.currentSet}, ronda 1`);
+                setupPhase('WORK', config.work);
+            }
+        }
+
+        function tick() {
+            if (!state.isRunning || state.isPaused) return;
+
+            const now = Date.now();
+            const remainingMs = Math.max(0, state.endTime - now);
+            state.timeLeft = remainingMs / 1000;
+
+            const currentSecondCeil = Math.ceil(state.timeLeft);
+
+            // Actualizar reloj visual y anillo de progreso
+            timeDisplay.textContent = formatTime(state.timeLeft);
+            const percent = state.totalPhaseTime > 0 ? (state.timeLeft / state.totalPhaseTime) * 100 : 0;
+            setProgress(percent);
+
+            // Procesar eventos por cada segundo que pasa
+            if (currentSecondCeil < state.lastSecondProcessed && currentSecondCeil > 0) {
+                state.lastSecondProcessed = currentSecondCeil;
+
+                // Anuncio anticipado cuando quedan exactamente 10 segundos (si la fase dura más de 10s)
+                if (currentSecondCeil === 10 && state.totalPhaseTime > 10 && !state.announced10Sec) {
+                    state.announced10Sec = true;
+                    const announcement = getNextPhaseVoiceAnnouncement();
+                    if (announcement) speakText(announcement);
+                }
+
+                // Pitido en cada segundo: más agudo y en rojo en los últimos 5 segundos
+                if (currentSecondCeil <= 5) {
+                    playBeep('warning');
+                    progressRing.classList.remove('text-amber-400', 'text-emerald-400', 'text-sky-400', 'text-purple-400');
+                    progressRing.classList.add('text-rose-500');
+                } else {
+                    playBeep('tick');
+                }
+            }
+
+            if (remainingMs <= 0) {
+                advancePhase();
+            }
+        }
+
+        async function startWorkout() {
+            await initAudio();
+            readConfig();
+            saveConfig();
+            requestWakeLock();
+
+            state.isRunning = true;
+            state.isPaused = false;
+            state.currentSet = 1;
+            state.currentRound = 1;
+
+            setupView.classList.add('hidden');
+            completeView.classList.add('hidden');
+            timerView.classList.remove('hidden');
+            timerView.classList.add('flex');
+
+            updatePauseButtonUI();
+
+            if (config.prep > 0) {
+                speakText('Preparados');
+                setupPhase('PREP', config.prep);
+            } else {
+                playBeep('start');
+                speakText(config.rounds === 1 ? 'Última ronda' : 'Ronda 1');
+                setupPhase('WORK', config.work);
+            }
+
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(tick, 50);
+        }
+
+        function togglePause() {
+            if (!state.isRunning) return;
+            state.isPaused = !state.isPaused;
+
+            if (state.isPaused) {
+                if ('speechSynthesis' in window) window.speechSynthesis.pause();
+            } else {
+                state.endTime = Date.now() + (state.timeLeft * 1000);
+                if ('speechSynthesis' in window) window.speechSynthesis.resume();
+            }
+            updatePauseButtonUI();
+        }
+
+        function updatePauseButtonUI() {
+            const iconPause = document.getElementById('icon-pause');
+            const iconPlay = document.getElementById('icon-play');
+            const pauseText = document.getElementById('pause-text');
+
+            if (state.isPaused) {
+                iconPause.classList.add('hidden');
+                iconPlay.classList.remove('hidden');
+                pauseText.textContent = 'REANUDAR';
+            } else {
+                iconPause.classList.remove('hidden');
+                iconPlay.classList.add('hidden');
+                pauseText.textContent = 'PAUSAR';
+            }
+        }
+
+        function stopWorkout() {
+            releaseWakeLock();
+            state.isRunning = false;
+            state.isPaused = false;
+            clearInterval(state.timerInterval);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            timerView.classList.add('hidden');
+            timerView.classList.remove('flex');
+            completeView.classList.add('hidden');
+            setupView.classList.remove('hidden');
+        }
+
+        function finishWorkout() {
+            releaseWakeLock();
+            state.isRunning = false;
+            state.phase = 'DONE';
+            clearInterval(state.timerInterval);
+
+            playBeep('finish');
+            speakText('Entrenamiento finalizado');
+
+            timerView.classList.add('hidden');
+            timerView.classList.remove('flex');
+            completeView.classList.remove('hidden');
+            completeView.classList.add('flex');
+        }
+
+        // --- EVENT LISTENERS ---
+        document.getElementById('btn-start').addEventListener('click', startWorkout);
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+        document.getElementById('btn-stop').addEventListener('click', stopWorkout);
+        document.getElementById('btn-skip').addEventListener('click', () => {
+            if (state.isRunning) {
+                if (state.isPaused) togglePause();
+                advancePhase();
+            }
+        });
+        document.getElementById('btn-restart').addEventListener('click', stopWorkout);
+
+        document.getElementById('sound-toggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            const iconOn = document.getElementById('icon-sound-on');
+            const iconOff = document.getElementById('icon-sound-off');
+            const label = document.getElementById('sound-label');
+
+            if (soundEnabled) {
+                iconOn.classList.remove('hidden');
+                iconOff.classList.add('hidden');
+                label.textContent = 'Sonido ON';
+            } else {
+                iconOn.classList.add('hidden');
+                iconOff.classList.remove('hidden');
+                label.textContent = 'Sonido OFF';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        });
+
+        // Inicializar al cargar
+        loadConfig();
+        updateTotalTime();
+    </script>
+</body>
+</html>
